@@ -1,0 +1,58 @@
+# Builds the block rules every night and publishes them to the public R2 bucket.
+# Goes in .github/workflows/ of the public rules repository.
+#
+# Secrets needed: CLOUDFLARE_API_TOKEN (R2 edit on the rules bucket only), CLOUDFLARE_ACCOUNT_ID.
+# Variables needed: RULES_BUCKET (bucket name), RULES_HOST (public host name, e.g. rules.example.app).
+
+name: Nightly rules
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build SafariConverterLib (GPL-3.0, build tooling only)
+        run: |
+          git clone --depth 1 --branch v4.3.2 https://github.com/AdguardTeam/SafariConverterLib.git converter
+          cd converter && swift build -c release --product ConverterTool
+
+      - name: Convert EasyList and EasyPrivacy
+        run: python3 -I build_rules.py --converter converter/.build/release/ConverterTool --out out
+
+      - name: Skip the upload when nothing changed
+        id: changed
+        run: |
+          curl -fsS "https://${{ vars.RULES_HOST }}/v1/manifest.json" -o previous.json || echo '{}' > previous.json
+          python3 -I - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          old = json.load(open("previous.json")).get("lists", [])
+          new = json.load(open("out/manifest.json"))["lists"]
+          same = sorted(f["sha256"] for f in old) == sorted(f["sha256"] for f in new)
+          print(f"changed={'false' if same else 'true'}")
+          EOF
+
+      - name: Upload rule files, then the manifest
+        if: steps.changed.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for file in out/*.json out/ATTRIBUTION.md; do
+            name=$(basename "$file")
+            [ "$name" = manifest.json ] && continue
+            npx --yes wrangler@4 r2 object put "${{ vars.RULES_BUCKET }}/v1/$name" --file "$file" --remote \
+              --content-type "$( [ "${name##*.}" = md ] && echo text/markdown || echo application/json )" \
+              --cache-control "public, max-age=3600"
+          done
+          npx --yes wrangler@4 r2 object put "${{ vars.RULES_BUCKET }}/v1/manifest.json" --file out/manifest.json --remote \
+            --content-type application/json --cache-control "public, max-age=600"
