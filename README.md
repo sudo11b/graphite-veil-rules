@@ -6,11 +6,14 @@ the converted files on a public static host. Nothing in it is linked into the ap
 
 ## What it does
 
-1. Downloads [EasyList](https://easylist.to/easylist/easylist.txt) and
-   [EasyPrivacy](https://easylist.to/easylist/easyprivacy.txt).
-2. Converts them to WebKit content-blocking JSON with AdGuard's
+1. Downloads [EasyList](https://easylist.to/easylist/easylist.txt),
+   [EasyPrivacy](https://easylist.to/easylist/easyprivacy.txt), the
+   [EasyList Cookie List](https://secure.fanboy.co.nz/fanboy-cookiemonster.txt) and a set of
+   hostname blocklists (the kind a Pi-hole uses, listed in `build_rules.py`).
+2. Converts the filter lists to WebKit content-blocking JSON with AdGuard's
    [SafariConverterLib](https://github.com/AdguardTeam/SafariConverterLib) (GPL-3.0), run as a
-   separate program.
+   separate program. Hostname lists are merged into one block rule per host, covering its
+   subdomains, for every request except opening the host as a page.
 3. Splits each list into chunks of at most 40,000 rules (WebKit's limit is 150,000 per list).
    Exception rules only apply inside their own list, so every chunk repeats them.
 4. Writes the chunks, a `manifest.json` (version, SHA-256 and rule count per file) and
@@ -30,13 +33,18 @@ python3 build_rules.py --converter SafariConverterLib/.build/release/ConverterTo
 
 ## Licenses
 
-- The converted rule files are licensed **CC BY-SA 3.0**, chosen from EasyList's dual license
+- `ads-*` and `privacy-*` are licensed **CC BY-SA 3.0**, chosen from EasyList's dual license
   (GPLv3 or CC BY-SA 3.0). Credit: The EasyList authors (https://easylist.to/). They stay publicly
   downloadable under the same license, which is one reason this repository and the host are public.
+- `cookies-*` comes from the EasyList Cookie List, **CC BY 3.0**.
+- `hosts-*` is merged from hostname lists, each under its own license (MIT, CC BY 3.0, CC BY 4.0);
+  `ATTRIBUTION.md` names every source. A list is only added when its own license allows
+  commercial use and redistribution. Popular aggregated lists that include non-commercial
+  sources (for example MVPS or Dan Pollock's hosts) or GPL lists are not used.
 - SafariConverterLib is GPL-3.0 and is only used here, never in the app.
 - `build_rules.py` and the workflow are © CarbonCode.
 
 ## Files
 
 - `build_rules.py`: the build script.
-- `.github/workflows/nightly.yml`: the nightly job that builds the rules and publishes them to https://rules.carboncode.app/v1/.
+- `nightly.yml`: the GitHub Actions workflow (goes in `.github/workflows/` of the public repo).
