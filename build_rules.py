@@ -25,6 +25,7 @@ redistribution are used; aggregated lists that include non-commercial sources ar
 """
 
 import argparse
+import carve_out
 import datetime
 import hashlib
 import json
@@ -177,6 +178,8 @@ def main() -> None:
     parser.add_argument("--converter", required=True, help="path to SafariConverterLib's ConverterTool")
     parser.add_argument("--out", required=True, help="output folder (replaced)")
     parser.add_argument("--cache", help="folder with already-downloaded Adblock-syntax lists, by file name")
+    parser.add_argument("--autoconsent-rules", help="autoconsent's rules.json; its selectors are carved out of the cookie list "
+                                                    "(see carve_out.py)")
     args = parser.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -197,6 +200,10 @@ def main() -> None:
                 f.write(text)
 
             rules = convert(args.converter, source_path)
+            if category == "cookies" and args.autoconsent_rules:
+                rules, dropped = carve_out.carve(
+                    rules, carve_out.selectors_from_autoconsent(json.load(open(args.autoconsent_rules, encoding="utf-8"))))
+                print(f"cookies: carved {dropped:,} selectors that autoconsent acts on")
             for list_id, rules_in_chunk in chunk(rules, category):
                 encoded = json.dumps(rules_in_chunk, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
                 file_name = f"{list_id}.json"

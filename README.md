@@ -36,7 +36,7 @@ python3 build_rules.py --converter SafariConverterLib/.build/release/ConverterTo
 - `ads-*` and `privacy-*` are licensed **CC BY-SA 3.0**, chosen from EasyList's dual license
   (GPLv3 or CC BY-SA 3.0). Credit: The EasyList authors (https://easylist.to/). They stay publicly
   downloadable under the same license, which is one reason this repository and the host are public.
-- `cookies-*` comes from the EasyList Cookie List, **CC BY 3.0**.
+- `cookies-*` comes from the EasyList Cookie List, **CC BY 3.0**. The hide rules for banner elements that DuckDuckGo autoconsent (MPL-2.0) answers in the app are removed from it, so the banner stays visible long enough to be answered (`carve_out.py`; the list of elements comes from autoconsent's published `rules.json`).
 - `hosts-*` is merged from hostname lists, each under its own license (MIT, CC BY 3.0, CC BY 4.0);
   `ATTRIBUTION.md` names every source. A list is only added when its own license allows
   commercial use and redistribution. Popular aggregated lists that include non-commercial

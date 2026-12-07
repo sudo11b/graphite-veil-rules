@@ -27,8 +27,17 @@ jobs:
           git clone --depth 1 --branch v4.3.2 https://github.com/AdguardTeam/SafariConverterLib.git converter
           cd converter && swift build -c release --product ConverterTool
 
+      # autoconsent (MPL-2.0) answers cookie banners in the app. Its rules tell build_rules.py which
+      # banner selectors to leave visible so autoconsent can see and answer them. Keep this version
+      # equal to Tools/Autoconsent/VERSION in the app repository.
+      - name: Download autoconsent rules
+        run: |
+          npm pack @duckduckgo/autoconsent@18.19.0 --silent
+          tar xzf duckduckgo-autoconsent-*.tgz package/rules/rules.json
+          mv package/rules/rules.json autoconsent-rules.json
+
       - name: Convert EasyList and EasyPrivacy
-        run: python3 -I build_rules.py --converter converter/.build/release/ConverterTool --out out
+        run: python3 build_rules.py --converter converter/.build/release/ConverterTool --autoconsent-rules autoconsent-rules.json --out out
 
       - name: Skip the upload when nothing changed
         id: changed
