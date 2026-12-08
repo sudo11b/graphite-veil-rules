@@ -13,7 +13,8 @@ the converted files on a public static host. Nothing in it is linked into the ap
 2. Converts the filter lists to WebKit content-blocking JSON with AdGuard's
    [SafariConverterLib](https://github.com/AdguardTeam/SafariConverterLib) (GPL-3.0), run as a
    separate program. Hostname lists are merged into one block rule per host, covering its
-   subdomains, for every request except opening the host as a page.
+   subdomains, for every request except opening the host as a page. A few hosts that serve
+   pages' own stylesheets or images are left out (`PAGE_ASSET_HOSTS`, each with the site it broke).
 3. Splits each list into chunks of at most 40,000 rules (WebKit's limit is 150,000 per list).
    Exception rules only apply inside their own list, so every chunk repeats them.
 4. Writes the chunks, a `manifest.json` (version, SHA-256 and rule count per file) and

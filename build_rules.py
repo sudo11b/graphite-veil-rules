@@ -57,6 +57,13 @@ HOST_SOURCES = [
 HOST_ALLOWLIST = {"localhost", "localhost.localdomain", "local", "broadcasthost", "ip6-localhost", "ip6-loopback",
                   "0.0.0.0", "127.0.0.1"}
 
+# Hosts a hostname list names that serve pages' own stylesheets, scripts or images; blocking them
+# breaks the page. EasyList's path rules still apply to them. Each entry says which site it broke.
+PAGE_ASSET_HOSTS = {
+    "assets.minutemediacdn.com": "si.com and other Minute Media sites: their only stylesheet",
+    "images2.minutemediacdn.com": "si.com and other Minute Media sites: article images",
+}
+
 # Every resource type except "document", so following a link through a listed host still opens.
 HOST_RESOURCE_TYPES = ["image", "style-sheet", "script", "font", "media", "svg-document", "ping", "fetch",
                        "websocket", "other", "popup"]
@@ -95,6 +102,9 @@ Merged from these lists, each under its own license:
 
 Changes: hostnames were lower-cased, de-duplicated, and dropped when a parent domain is
 already listed; each remaining host became one WebKit block rule. No hosts were added by hand.
+These hosts were left out because they serve pages' own files:
+
+{page_asset_hosts}
 
 Source versions:
 {versions}
@@ -141,7 +151,7 @@ def parse_hosts(text: str) -> set:
         parts = line.split()
         host = parts[1] if len(parts) > 1 and parts[0] in ("0.0.0.0", "127.0.0.1", "::", "::1") else parts[0]
         host = host.removeprefix("||").removesuffix("^").removeprefix("*.").rstrip(".")
-        if host not in HOST_ALLOWLIST and valid.match(host):
+        if host not in HOST_ALLOWLIST and host not in PAGE_ASSET_HOSTS and valid.match(host):
             hosts.add(host)
     return hosts
 
@@ -241,7 +251,8 @@ def main() -> None:
         f.write("\n")
     with open(os.path.join(args.out, "ATTRIBUTION.md"), "w", encoding="utf-8") as f:
         f.write(ATTRIBUTION.format(chunk_size=f"{CHUNK_SIZE:,}", versions="\n".join(versions),
-                                    host_credits="\n".join(host_credits)))
+                                    host_credits="\n".join(host_credits),
+                                    page_asset_hosts="\n".join(f"- {h} ({why})" for h, why in sorted(PAGE_ASSET_HOSTS.items()))))
     print(f"version {manifest['version']}, {sum(f['ruleCount'] for f in files):,} rules in {len(files)} files")
 
 
