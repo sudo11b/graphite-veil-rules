@@ -10,6 +10,10 @@ name: Nightly rules
 on:
   schedule:
     - cron: "17 4 * * *"
+    # Second try: GitHub's macOS arm64 runners are sometimes short of capacity and a job that never
+    # gets a runner is cancelled after ~15 minutes (seen 2026-12-09 and 2026-12-14). The upload is
+    # skipped when nothing changed, so a second run on a good night costs nothing.
+    - cron: "47 16 * * *"
   workflow_dispatch:
 
 permissions:
